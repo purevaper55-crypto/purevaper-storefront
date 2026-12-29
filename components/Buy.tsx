@@ -2,7 +2,7 @@
 // The top of a product page: photos, choices, multi-buy and Add to basket. Design approved by the client 2026-12-23 (design/product-page/README.md).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Img, Product } from "@/lib/store/types"; import { UPLOADS } from "@/lib/store/rules";
-import { calm, cost, countOf, gbp, openBasket, put, toast, useBasket } from "@/lib/basket"; import { find, has, photo, plural, settle, start, type Pick } from "@/lib/options"; import { Svg } from "./Svg";
+import { calm, cost, countOf, gbp, openBasket, put, toast, useBasket } from "@/lib/basket"; import { find, has, photo, plural, settle, start, type Pick } from "@/lib/options"; import { frame } from "@/lib/frame"; import { Svg } from "./Svg";
 export type BuyData = Pick & { shortName: string; noun: [string, string]; best: boolean };
 const url = (i: Img | undefined, z: "t" | "m" | "s") => (!i ? "" : UPLOADS + (z !== "s" && i[z] ? i.s.slice(0, i.s.lastIndexOf(".")) + i[z] : i.s));
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -25,8 +25,10 @@ export function Buy({ p, info, facts, service }: { p: BuyData; info: ReactNode; 
   useEffect(() => { if (touched && axis) history.replaceState(null, "", `?option=${slug(term(cur))}${location.hash}`); }); // eslint-disable-line
   useEffect(() => { const io = new IntersectionObserver(([x]) => setFloat(!x.isIntersecting && x.boundingClientRect.top <= 0)); io.observe(root.current!); return () => io.disconnect(); }, []);
   useEffect(() => { if (zoom) big.current?.showModal(); }, [zoom]);
-  // Tall photos fill the stage; wide ones get the full width.
-  const fit = (e: React.SyntheticEvent<HTMLImageElement>) => root.current?.querySelector(".stage")?.classList.toggle("wide", e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 0.6 && !group);
+  // Tall photos fill the stage; wide ones get the full width. Then the product itself is sized to the free space.
+  const stage = () => root.current?.querySelector<HTMLElement>(".stage"), fit = (e: React.SyntheticEvent<HTMLImageElement>) => { stage()?.classList.toggle("wide", e.currentTarget.naturalWidth / e.currentTarget.naturalHeight > 0.6 && !group); frame(stage()); };
+  useEffect(() => { frame(stage()); });
+  useEffect(() => { const b = stage()?.querySelector(".photo"); if (!b) return; const ro = new ResizeObserver(() => frame(stage())); ro.observe(b); return () => ro.disconnect(); }, []);
   useEffect(() => { const w = root.current?.querySelector(".thumbs"), b = w?.children[axis ? seen : shot] as HTMLElement | undefined; if (w && b) w.scrollTo({ left: b.offsetLeft - w.clientWidth / 2 + b.offsetWidth / 2, behavior: calm() ? "auto" : "smooth" }); }, [seen, shot, axis]);
   useEffect(() => {
     if (!open) return; const down = (e: PointerEvent) => { if (!(e.target as Element).closest(".picker,.seg,.set-b")) setTimeout(() => setOpen(false), 150); };
@@ -72,8 +74,8 @@ export function Buy({ p, info, facts, service }: { p: BuyData; info: ReactNode; 
   return <>
     <div className="wrap hero-g" ref={root}>
       <section className="stage" aria-label="Product photos"><div className="photo">
-        {group ? <div className="shelf group" data-n={Math.min(group.length, 5)} style={{ "--n": Math.min(group.length, 5) } as React.CSSProperties}>{group.slice(0, 5).map((k, i) => <img key={i + "-" + k} className="main new" src={url(p.images[photo(p, k) ?? 0], "m")} alt={`${p.name}, ${axis!.terms[k]}`} />)}</div>
-          : <div className="shelf" style={{ "--dx": dir.current * 46 + "px" } as React.CSSProperties}>{main ? <img key={main.s} className="main new" src={url(main, "m")} srcSet={`${url(main, "m")} 600w, ${url(main, "s")} 1000w`} sizes="(max-width:760px) 88vw, 560px" alt={axis ? `${p.name}, ${axis.terms[seen]}` : p.name} fetchPriority="high" onLoad={fit} ref={im => { if (im?.complete && im.naturalWidth) fit({ currentTarget: im } as React.SyntheticEvent<HTMLImageElement>); }} /> : <p className="nopic">No photo yet</p>}</div>}
+        {group ? <div className="shelf group" data-n={Math.min(group.length, 5)} style={{ "--n": Math.min(group.length, 5) } as React.CSSProperties}>{group.slice(0, 5).map((k, i) => <img key={i + "-" + k} className="main new" src={url(p.images[photo(p, k) ?? 0], "m")} alt={`${p.name}, ${axis!.terms[k]}`} onLoad={() => frame(stage())} />)}</div>
+          : <div className="shelf" style={{ "--dx": dir.current * 46 + "px" } as React.CSSProperties}>{main ? <img key={main.s} className="main new" src={url(main, "m")} srcSet={`${url(main, "m")} 600w, ${url(main, "s")} 1000w`} sizes="(max-width:860px) 88vw, 900px" alt={axis ? `${p.name}, ${axis.terms[seen]}` : p.name} fetchPriority="high" onLoad={fit} ref={im => { if (im?.complete && im.naturalWidth) fit({ currentTarget: im } as React.SyntheticEvent<HTMLImageElement>); }} /> : <p className="nopic">No photo yet</p>}</div>}
         <div className="tags">{sizes ? L.slice(1).map(s => <button type="button" className="tag" key={s.from} aria-pressed={rung.from === s.from} aria-label={`${count(s.from)} for ${gbp(s.total)}`} onClick={() => size(s.from)}>{s.from} for {gbp(s.total)}</button>) : was > price ? <span className="tag">Save {gbp(was - price)}</span> : null}</div>
         <div className="tools"><button type="button" className="arrow save" data-save={p.id} aria-pressed="false"><Svg n="heart" /><span className="vh">Save for later</span></button>{main && <button type="button" className="arrow zoom" aria-label="See a larger photo" onClick={() => setZoom(true)}><Svg n="zoom" /></button>}</div>
         <p className="cap"><small>{p.shortName}</small><b className="cap-name">{group ? (left ? `${filled} of ${n} chosen` : `Your ${count(n)}`) : axis ? axis.terms[seen] : subs(cur)}</b><span className="cap-note">{group ? (group.length > 5 ? `and ${group.length - 5} more` : "") : axis && !has(p, M!, seen) ? "Sold out" : axis && ph === null && main ? `Photo may show another ${W}` : ""}</span></p>

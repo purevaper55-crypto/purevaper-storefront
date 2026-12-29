@@ -7,6 +7,7 @@
 .pgs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}.pgs a{display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:11px;font-weight:550;text-decoration:none}.pgs a:hover{background:var(--pale)}.pgs a[aria-current]{background:var(--ink);color:#fff}.pgs i{position:static;width:auto;height:auto;background:none;padding:0 4px;font-style:normal}.pgs span{display:flex;align-items:center}.next .pgs i::before{display:none}
 .nopic{display:grid;place-items:center;height:100%;color:var(--soft)}
 .stage.wide .shelf .main{width:auto;height:auto;max-width:86%;max-height:74%}
+@media(min-width:861px){.shelf .main{transition:scale .4s cubic-bezier(.2,.8,.3,1),translate .4s cubic-bezier(.2,.8,.3,1)}.shelf.group .main{mix-blend-mode:multiply}} /* lib/frame.ts sets both; multiply: the white of one photo never hides its neighbour */
 .thumbs .th-t{display:grid;place-items:center;height:100%;padding:4px;font-size:11px;font-weight:600;line-height:1.15;text-align:center;overflow:hidden}
 .th.gap{background:var(--pale)}.q-p{display:block;font-size:13px;color:var(--soft)}
 .q-seg{flex:none;margin:12px 20px 0}.q-seg legend{margin-bottom:6px;font-size:14px;font-weight:600}.seg{flex-wrap:wrap}.seg label{flex:1 1 auto;min-width:64px}.seg span{height:auto;min-height:38px;padding:6px 12px;text-align:center;line-height:1.15}.seg .out span{color:var(--soft);text-decoration:line-through}
