@@ -1,0 +1,29 @@
+# secrets
+.env*.local
+.env
+# build
+node_modules/
+.next/
+out/
+.vercel/
+# misc
+.DS_Store
+*.log
+# working copies of the shop (rebuilt by npm run sync)
+.cache/
+next-env.d.ts
+*.tsbuildinfo
+
+# copies of the live shop, kept on this computer only
+backups/
+
+# our working notes and design drafts: kept on this computer, the site does not need them
+/CLAUDE.md
+/AGENTS.md
+/docs/
+/design/
+/content/new-products/
+/.claude/
+
+# the discount snippet for WordPress: not switched on yet
+/wordpress/

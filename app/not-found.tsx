@@ -1,0 +1,2 @@
+import type { Metadata } from "next"; export const metadata: Metadata = { title: { absolute: "Page not found - Pure Vaper" } };
+export default function NotFound() { return <main id="main" className="wrap plain"><h1>We cannot find that page</h1><p>It may have moved, or the product may no longer be sold.</p><p className="go"><a className="cta" href="/shop/">Shop all products</a><a href="/product-category/vape-kits/">Vape Kits</a><a href="/product-category/vape-pods/">Vape Pods</a><a href="/product-category/e-liquids/">E-Liquids</a><a href="/brands/">Brands</a></p></main>; }

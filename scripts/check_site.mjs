@@ -1,0 +1,27 @@
+// Opens every product, category, brand and list page of the built site and checks it against the shop's data. Start the site first (npm run build, npm run start:check), then: node scripts/check_site.mjs
+import fs from "node:fs";
+const B = process.env.BASE ?? "http://localhost:4331", J = f => JSON.parse(fs.readFileSync(f, "utf8")), cat = J("data/catalogue.json"), cats = J("data/categories.json"), brands = J("data/brands.json"), meta = J("data/meta.json"), cut = new Set(fs.readdirSync("public/p"));
+const un = s => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"), gbp = p => "£" + (p / 100).toFixed(2);
+const bad = {}, links = new Map(), note = (k, x) => (bad[k] ??= []).push(x), titles = new Map(); let n = 0, slow = 0;
+async function page(path, more) {
+  const t = performance.now(), r = await fetch(B + path, { redirect: "manual" }), h = await r.text(), ms = performance.now() - t; n++; slow = Math.max(slow, ms);
+  if (r.status !== 200) return note("not 200", path + " " + r.status + " " + (r.headers.get("location") ?? ""));
+  const body = h.replace(/<script[\s\S]*?<\/script>/g, " "), text = un(body.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")), title = un(h.match(/<title>(.*?)<\/title>/s)?.[1] ?? "");
+  if ((body.match(/<h1[\s>]/g) ?? []).length !== 1) note("h1 count", path); if (!title) note("no title", path); if (!/<meta name="description" content="[^"]{20,}/.test(h)) note("no description", path); if (!/rel="canonical"/.test(h)) note("no canonical", path);
+  if (!/noindex/.test(r.headers.get("x-robots-tag") ?? "")) note("not hidden from Google", path); if (/undefined|\bNaN\b|\[object/.test(text)) note("broken text", path + " " + text.match(/.{30}(undefined|\bNaN\b|\[object).{20}/)?.[0]); const dash = (h1 => text.slice(text.indexOf("Skip to content")).replace(h1, ""))(un((h.match(/<h1[^>]*>(.*?)<\/h1>/s)?.[1] ?? "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim()).match(/.{25}[–—].{25}/); if (dash) note("long dash", path + " :: " + dash[0]);
+  for (const m of h.matchAll(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)) try { JSON.parse(m[1]); } catch { note("bad schema", path); } if (!/application\/ld\+json/.test(h) && !/^\/(basket|wishlist)\/$/.test(path)) note("no schema", path);
+  for (const m of body.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) { const u = un(m[1]).replace(/^https:\/\/purevaper\.co\.uk(?=\/)/, ""); if (u.startsWith("/") && !links.has(u.split("#")[0])) links.set(u.split("#")[0], path); }
+  for (const m of body.matchAll(/(?:src|href)="(\/(?:p|w|nav|home)\/[^"? ]+)"/g)) if (!fs.existsSync("public" + m[1])) note("missing photo", path + " " + m[1]);
+  more?.(h, text, title);
+}
+async function all(list, f, w = 12) { let i = 0; await Promise.all(Array.from({ length: w }, async () => { while (i < list.length) await f(list[i++]); })); }
+await all(cat, x => page(`/product/${x.slug}/`, (h, text, title) => {
+  const p = J(`data/products/${x.id}.json`), want = p.seo?.title; if (want && un(want).replace(/\s+/g, " ").trim() !== title.replace(/\s+/g, " ").trim()) note("title differs", `${x.slug}: ${title} / ${want}`);
+  if (!text.includes(gbp(x.p))) note("price missing", x.slug + " " + gbp(x.p)); for (const [q, t] of x.t ?? []) if (!x.out && !text.includes(gbp(t))) note("offer missing", `${x.slug} ${q} for ${gbp(t)}`); if (!/"@type":"Product"/.test(h)) note("no product schema", x.slug); if (!cut.has(x.id + ".webp")) note("no photo", x.slug);
+}));
+const AWAY = /^\/(my-account|checkout)\//, C = J("data/content/index.json"), want = new Map(C.list.map(a => [a.path, a.seo.title])); // pages that live in WooCommerce; the Google titles of the info pages and posts
+const paths = [...cats, ...brands].filter(c => c.items.length || c.slug === "vape-brands").map(c => c.path); await all(paths, x => page(x)); await all(["/", "/shop/", "/brands/", "/shop/page/2/", ...meta.pages.map(p => p[0]).filter(u => !AWAY.test(u))], x => page(x, want.has(x) ? (h, text, title) => { if (want.get(x) !== title) note("title differs", `${x}: ${title} / ${want.get(x)}`); } : undefined), 6);
+for (const [u, to] of [["/my-account/", "/my-account/"], ["/my-account/orders/", "/my-account/orders/"], ["/checkout/", "/checkout/"]]) { const r = await fetch(B + u, { redirect: "manual" }); if (!(r.status === 307 && r.headers.get("location") === "https://purevaper.co.uk" + to)) note("does not lead to WooCommerce", u); }
+const pages = n, left = [...links.keys()].filter(u => !cat.some(x => u === `/product/${x.slug}/`) && !paths.includes(u) && !/^\/(p|w|nav|home|_next)\//.test(u)), dead = [], moved = [];
+await all(left, async u => { const r = await fetch(B + u, { redirect: "manual" }); await r.arrayBuffer(); if (r.status >= 400) dead.push(`${u} ${r.status} (from ${links.get(u)})`); else if (r.status >= 300 && !AWAY.test(u)) moved.push(u + " > " + r.headers.get("location")); });
+console.log(`${pages} pages opened, ${links.size} different links found, ${left.length} more of them tried, slowest page ${Math.round(slow)} ms`); for (const k in bad) console.log(`\n${k}: ${bad[k].length}\n  ` + bad[k].slice(0, 12).join("\n  ")); console.log(`\ndead links: ${dead.length}\n  ` + dead.slice(0, 40).join("\n  ")); console.log(`\nlinks that move: ${moved.length}\n  ` + moved.slice(0, 10).join("\n  "));

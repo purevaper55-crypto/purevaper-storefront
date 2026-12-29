@@ -1,0 +1,10 @@
+/* Tailwind's theme and helper classes only: its reset would fight the approved designs. */
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../styles/base.css";
+@import "../styles/nav.css";
+@import "../styles/category.css";
+@import "../styles/footer.css";
+@import "../styles/site.css";
+@import "../styles/read.css";
+@import "tailwindcss/utilities.css" layer(utilities);

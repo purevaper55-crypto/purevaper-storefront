@@ -1,0 +1,3 @@
+import { asItem, mates, product } from "@/lib/store";
+export const dynamic = "force-static"; export const revalidate = 900; export const generateStaticParams = async () => [];
+export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) { const p = await product((await params).slug); if (!p) return new Response("Not found", { status: 404 }); return Response.json({ id: p.id, slug: p.slug, name: p.short, price: p.price, was: p.was, stock: p.stock, axes: p.axes, main: p.main, opts: p.opts, images: p.images, tiers: p.tiers, grp: p.grp, max: p.max, mates: mates(p.id), item: asItem(p) }); }

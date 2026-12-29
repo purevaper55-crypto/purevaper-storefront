@@ -1,0 +1,31 @@
+{
+  "name": "purevaper-storefront",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 4330",
+    "build": "next build",
+    "start": "next start -p 4331",
+    "types": "tsc --noEmit",
+    "sync": "node scripts/sync/1-feed.mjs && node scripts/sync/1b-reviews.mjs && node scripts/sync/2-pages.mjs && node scripts/sync/3-build.ts && node scripts/sync/2c-moved.mjs && python3 scripts/photos/cut_all.py && node scripts/sync/3-build.ts && node scripts/sync/4-words.mjs && node scripts/sync/5-content.ts && python3 scripts/photos/words.py && node scripts/sync/6-dates.mjs && python3 scripts/redirects.py",
+    "start:check": "PV_DATA=snapshot next start -p 4331",
+    "check": "node scripts/check_site.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "sanitize-html": "^2.19.0",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  }
+}
