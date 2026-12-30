@@ -87,7 +87,7 @@ export function toProduct(r: Raw, kids: Raw[], x: Extra = {}, reviews: Review[] 
 
   const tiers: Tier[] = []; for (const [q, total] of x.tiers ?? []) if (total && !tiers.some(t => t[0] === q) && total < q * price) tiers.push([q, total]);
   const full = strip(r.name), cats = r.categories.map(c => c.slug), text = strip(r.description + " " + r.short_description);
-  const specs = [...r.description.matchAll(/<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => [dash(strip(m[1])), dash(strip(m[2]))] as [string, string]).filter(([a, b]) => a && b);
+  const specs = [...r.description.matchAll(/<th[^>]*>((?:(?!<\/th>)[\s\S])*)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/g)].map(m => [dash(strip(m[1])), dash(strip(m[2]))] as [string, string]).filter(([a, b]) => a && b);
   const liquid = cats.some(c => /liquid|salt|shortfill|shots/.test(c)), device = cats.some(c => /kit|pod|puff|dispos/.test(c)) && !liquid;
   const strengths = [...axes.filter(a => a.word === "strength").flatMap(a => a.terms), ...fixed.filter(f => /nicotine/i.test(f[0])).map(f => f[1])], mg = mgs(strengths.length ? strengths : [full]);
   const ml = liquid ? +(full.match(/\b(\d{2,3})\s?ml\b/i)?.[1] ?? 0) || undefined : undefined, pf = device && !cats.some(c => /refillable|replacement-pods|coils/.test(c)) ? puffs(full, text) : undefined;

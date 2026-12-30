@@ -36,3 +36,32 @@ export function frame(stage: HTMLElement | null | undefined) {
     im.style.scale = k.toFixed(4); im.style.translate = `${(s[0] + s[2] / 2 - cx).toFixed(1)}px ${((n > 1 ? s[1] + s[3] - ph * k / 2 : s[1] + s[3] / 2) - cy).toFixed(1)}px`;
   });
 }
+
+/** A single photo in a box of the description: the product, not its white edge, fills the box. Uses transform, because the entrance animation uses translate. */
+export function snug(box: HTMLElement) {
+  const im = box.querySelector("img"), name = box.querySelector<HTMLElement>(".pic-n"); if (!im) return;
+  const go = () => {
+    if (!im.naturalWidth || !box.clientWidth) return; const [l, t, r, b] = inside(im), q = im.naturalWidth / im.naturalHeight, bw = im.offsetWidth, bh = im.offsetHeight, w = Math.min(bw, bh * q), h = w / q, at = parseFloat(getComputedStyle(im).objectPosition.split(" ")[1]) / 100;
+    const W = box.clientWidth, H = box.clientHeight, pad = Math.min(W, H) * .07, low = name ? name.offsetHeight + 24 : pad + 10, k = Math.min((W - 2 * pad) / ((r - l) * w), (H - pad - low) / ((b - t) * h), 2.4), rel = im.offsetParent === box ? 0 : 1, x0 = im.offsetLeft - rel * box.offsetLeft, y0 = im.offsetTop - rel * box.offsetTop;
+    const px = ((l + r) / 2 - .5) * w, py = (bh - h) * at + h * (t + b) / 2 - bh / 2;
+    im.style.transform = `translate(${(W / 2 - (x0 + bw / 2) - px * k).toFixed(1)}px, ${(pad + (H - pad - low) / 2 - (y0 + bh / 2) - py * k).toFixed(1)}px) scale(${k.toFixed(4)})`;
+  };
+  if (im.complete) go(); im.addEventListener("load", go); const ro = new ResizeObserver(go); ro.observe(box); return () => { im.removeEventListener("load", go); ro.disconnect(); };
+}
+
+/** The photos beside the overview stand on one line, as large as the width allows. More than three only when they stay large. */
+export function row(box: HTMLElement) {
+  const all = [...box.querySelectorAll("img")], go = () => {
+    const ims = all.filter(i => i.naturalWidth); if (!box.clientWidth || !ims.length) return; ims.forEach(i => { i.style.display = ""; });
+    const cs = getComputedStyle(box), W = box.clientWidth - 16, H = box.clientHeight - parseFloat(cs.paddingBottom) - 6, gap = W * .035;
+    let l = ims.map((im, k) => { const [a, t, r, b] = inside(im); return { im, a, t, r, b, h: ims.length > 1 && k % 2 === 0 && k !== 2 ? H * .88 : H, q: ((r - a) * im.naturalWidth) / ((b - t) * im.naturalHeight) }; });
+    const fit = () => Math.min(1, (W - gap * (l.length - 1)) / l.reduce((s, x) => s + x.q * x.h, 0)); while (l.length > 3 && fit() < .72) l = l.slice(0, -1); ims.slice(l.length).forEach(i => { i.style.display = "none"; });
+    const s = fit(), wide = l.reduce((n, x) => n + x.q * x.h * s, 0) + gap * (l.length - 1); let x = (box.clientWidth - wide) / 2;
+    for (const { im, a, t, r, b, h, q } of l) {
+      im.style.transform = ""; const bw = im.offsetWidth, bh = im.offsetHeight, p = im.naturalWidth / im.naturalHeight, w = Math.min(bw, bh * p), ih = w / p, k = Math.min((h * s) / ((b - t) * ih), 6), rel = im.offsetParent === box, x0 = im.offsetLeft - (rel ? 0 : box.offsetLeft), y0 = im.offsetTop - (rel ? 0 : box.offsetTop), tw = q * h * s;
+      const px = ((a + r) / 2 - .5) * w, py = bh / 2 - ih * (1 - b); // the product's middle and foot, from the middle of the photo
+      im.style.transform = `translate(${(x + tw / 2 - (x0 + bw / 2) - px * k).toFixed(1)}px, ${(box.clientHeight - parseFloat(cs.paddingBottom) - (y0 + bh / 2) - py * k).toFixed(1)}px) scale(${k.toFixed(4)})`; x += tw + gap;
+    }
+  };
+  all.forEach(i => i.addEventListener("load", go)); go(); const ro = new ResizeObserver(go); ro.observe(box); return () => { all.forEach(i => i.removeEventListener("load", go)); ro.disconnect(); };
+}
